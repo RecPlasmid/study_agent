@@ -1,5 +1,31 @@
 # 后端笔试：学习方式引擎
 
+> **提交说明（已实现，可直接运行）**
+>
+> ```bash
+> conda activate agent_study
+> pip install -e ".[dev]"
+> python -m learnflow start s1 cells course     # 输出会话 ID
+> python -m learnflow say <SESSION_ID> 开始      # 输出回复 + 当前步骤
+> pytest -q                                     # 162 passed；--cov 总覆盖 91%
+> ```
+>
+> | 文档 | 内容 |
+> | --- | --- |
+> | [WORKLOG.md](WORKLOG.md) | **我具体做了什么**：七个阶段、关键决策与放弃的方案、踩坑记录、可复现证据 |
+> | [docs/07-RUNBOOK.md](docs/07-RUNBOOK.md) | 运行手册：目录结构、**一次 LLM 调用的完整链路**、中断恢复 / 幂等 / 并发机制、改动落点表 |
+> | [DESIGN.md](DESIGN.md) | 题目一：学习方式与后端架构（≤3 页，每个决定附放弃的方案） |
+> | [NOTES.md](NOTES.md) | 题目二：3 个重要决定、与题目一的差异、局限、AI 使用与改错记录（≤1 页） |
+> | [docs/00-REQUIREMENTS.md](docs/00-REQUIREMENTS.md) | 44 条可测需求（每条回溯到本 README 行号）+ 验收矩阵 |
+> | [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md) | 架构与选型：三层分层、并发模型、Deep Agents 调研与最小化借鉴 |
+> | [docs/02-PLAN.md](docs/02-PLAN.md) · [03-TESTING.md](docs/03-TESTING.md) · [04-TEST-REPORT.md](docs/04-TEST-REPORT.md) | 开发计划 / 测试计划 / 测试报告（162 例、覆盖率、5 条真实 bug） |
+> | [docs/05-OPTIMIZATION-IDEAS.md](docs/05-OPTIMIZATION-IDEAS.md) · [06-KNOWLEDGE-MEMORY-DESIGN.md](docs/06-KNOWLEDGE-MEMORY-DESIGN.md) | 三个后续优化方向 / 长期知识记忆方案（设计完成，未实现，默认关闭不影响验收） |
+>
+> 规模与边界：`modes + storage + engine + cli` ≈ 990 行，**纯标准库**；`models.py` / `clock.py` / `llm.py` 三个冻结文件一行未改——
+> `git diff 3fa512c HEAD -- learnflow/models.py learnflow/clock.py learnflow/llm.py` 输出为空。
+>
+> ---
+
 这份笔试有两题：
 
 - **题目一：设计。** 设计一个 AI 学习伙伴的学习方式和支撑它的后端架构。
