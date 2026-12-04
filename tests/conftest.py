@@ -54,8 +54,3 @@ def engine_factory(tmp_path, course, modes):
     yield make
     for eng in created:
         eng.close()
-
-
-@pytest.fixture
-def db_path(tmp_path):
-    return tmp_path / "db.sqlite"

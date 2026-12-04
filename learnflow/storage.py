@@ -31,12 +31,12 @@ import os
 import sqlite3
 import threading
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
 from .config import (
     JSON_BACKEND_SUFFIX,
+    JSON_CORRUPT_SUFFIX,
     JSON_TMP_SUFFIX,
     LOCK_BYTE_COUNT,
     LOCK_DIR_SUFFIX,
@@ -332,11 +332,35 @@ class JsonStore:
         return None
 
     def _load(self) -> dict[str, Any]:
-        """读整份文件。文件损坏/不存在时退回空结构（不抛异常，避免启动即崩）。"""
+        """读整份文件。文件不存在或损坏时退回空结构（不抛异常，避免启动即崩）。
+
+        注意顺序：**先隔离坏文件，再返回空结构**。如果直接返回空结构，紧接着的
+        ``_save`` 会把损坏文件整份覆盖掉——用户的会话历史就静默消失了。
+        """
         try:
             return json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except FileNotFoundError:
             return _empty()
+        except (OSError, json.JSONDecodeError):
+            self._quarantine()
+            return _empty()
+
+    def _quarantine(self) -> None:
+        """把解析失败的文件改名成 ``xxx.json.corrupt.N``，保留现场供人工抢救。
+
+        只改名不删除；同名备份已存在时递增序号，避免连续损坏互相覆盖。
+        """
+        if not self.path.exists():
+            return
+        for i in range(1, 100):
+            target = self.path.with_name(f"{self.path.name}{JSON_CORRUPT_SUFFIX}.{i}")
+            if target.exists():
+                continue
+            try:
+                os.replace(self.path, target)
+            except OSError:
+                pass
+            return
 
     def _save(self, data: dict[str, Any]) -> None:
         """原子写：先写 ``*.tmp`` 再 ``os.replace``。
@@ -493,9 +517,13 @@ if os.name == "nt":  # pragma: no cover - 平台分支
 
         不用 ``LK_LOCK`` 的原因：它内部只重试约 10 次就抛 ``OSError``，
         不符合"后到者一直等到前一句处理完"的语义。
+
+        每轮先把文件指针复位到 0：``msvcrt.locking`` 锁的是**从当前指针起**的
+        ``LOCK_BYTE_COUNT`` 个字节，指针位置不确定会导致锁区间漂移。
         """
         while True:
             try:
+                os.lseek(fd, 0, os.SEEK_SET)
                 msvcrt.locking(fd, msvcrt.LK_NBLCK, LOCK_BYTE_COUNT)
                 return
             except OSError:

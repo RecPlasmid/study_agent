@@ -32,7 +32,6 @@ from .config import (
     DOTENV_QWEN_KEY,
     EXIT_ERROR,
     EXIT_OK,
-    EXIT_USAGE,
     QWEN_KEY_ENV,
 )
 from .engine import Engine, TurnFailed

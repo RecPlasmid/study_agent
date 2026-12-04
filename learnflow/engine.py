@@ -318,7 +318,7 @@ class Engine:
                 #    后面的调用必须按新步骤判定可用性，不能用循环外的快照。
                 current = self._step(mode, row)
                 if call.name in current.tools:
-                    result = self._execute(row, mode, lesson, call)   # ④ 只改工作副本
+                    result = self._execute(row, lesson, call)         # ④ 只改工作副本
                     executed.append(call.name)
                     target = self._advance(mode, row, call.name)      # ⑤ 规则短路，首条命中生效
                     if target is not None:
@@ -408,7 +408,7 @@ class Engine:
     # ------------------------------------------------------------------ #
     # 三个工具（业务语义由代码保证，不由模型判断）
     # ------------------------------------------------------------------ #
-    def _execute(self, row: SessionRow, mode: Mode, lesson: Lesson, call: ToolCall) -> str:
+    def _execute(self, row: SessionRow, lesson: Lesson, call: ToolCall) -> str:
         """执行一个工具调用，返回要回灌给模型的文本结果。
 
         调用方（``_run_turn``）已保证 ``call.name`` 在这一步的 ``tools`` 里，

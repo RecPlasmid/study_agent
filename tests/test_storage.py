@@ -208,3 +208,33 @@ def test_lock_is_reentrant_across_instances(tmp_path):
     for _ in range(3):
         with SessionLock(db, "s1"):
             pass
+
+
+# --------------------------------------------------------------------------- #
+# 坏文件处理（不静默丢数据）
+# --------------------------------------------------------------------------- #
+def test_corrupt_json_is_quarantined_not_overwritten(tmp_path):
+    """JSON 文件损坏时应先改名备份，而不是被下一份空结构覆盖。"""
+    path = tmp_path / "db.json"
+    path.write_text("{broken json", encoding="utf-8")
+
+    store = JsonStore(path)
+    assert store.load_session("s1") is None          # 读不到，但不崩
+    assert not path.exists(), "损坏文件应被挪走"
+    assert (tmp_path / "db.json.corrupt.1").exists(), "备份必须保留"
+
+    # 隔离之后仍能正常创建与读取
+    store.create_session(make_row(), [])
+    assert store.load_session("s1") is not None
+    store.close()
+
+
+def test_repeated_corruptions_do_not_erase_backups(tmp_path):
+    """连续损坏时备份序号递增，不互相覆盖。"""
+    path = tmp_path / "db.json"
+    for _ in range(2):
+        path.write_text("not json at all", encoding="utf-8")
+        JsonStore(path).load_session("s1")
+
+    assert (tmp_path / "db.json.corrupt.1").exists()
+    assert (tmp_path / "db.json.corrupt.2").exists()
