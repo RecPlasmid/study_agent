@@ -5,13 +5,15 @@
 | 版本 | 状态 | 结果 |
 | --- | --- | --- |
 | V0.0 工程基线 | ✅ 完成 | 4 份文档；`pip install -e ".[dev]"` 通过 |
-| V0.1 配置层 | ✅ 完成 | `modes.py` 192 行；`tests/test_modes.py` 68 例全绿 |
-| V0.2 存储与并发 | ✅ 完成 | `storage.py` 180 行；双后端契约 18 例 + 锁 3 例全绿 |
-| V0.3 Harness 核心 | ✅ 完成 | `engine.py` 185 行；会话/工具/单轮/可靠性/并发 57 例全绿 |
-| V0.4 入口与联调 | ✅ 完成 | `cli.py` 136 行；CLI 18 例全绿；`python -m learnflow start s1 cells course` 可跑 |
-| V0.5 交付收口 | 🚧 进行中 | 测试报告已出；`DESIGN.md` / `NOTES.md` 待写 |
+| V0.1 配置层 | ✅ 完成 | `modes.py`；`tests/test_modes.py` 68 例全绿 |
+| V0.2 存储与并发 | ✅ 完成 | `storage.py`；双后端契约 18 例 + 锁 3 例全绿 |
+| V0.3 Harness 核心 | ✅ 完成 | `engine.py`；会话/工具/单轮/可靠性/并发 57 例全绿 |
+| V0.4 入口与联调 | ✅ 完成 | `cli.py`；CLI 18 例全绿；`python -m learnflow start s1 cells course` 可跑 |
+| V0.5 交付收口 | ✅ 完成 | 测试报告、`DESIGN.md`、`NOTES.md`、`WORKLOG.md`、`RUNBOOK.md` |
+| V0.6 代码规范化 | ✅ 完成 | `config.py` 收敛全部硬编码参数；四模块补齐中文注释与 Docstring；[08-CORE-FUNCTIONS.md](08-CORE-FUNCTIONS.md)；架构文档同步 |
 
-当前：**162 个测试全绿**，覆盖 `engine 98% / modes 97% / storage 96% / cli 90%`（总计 91%，含已提供的 `llm.py`）。
+当前：**162 个测试全绿**，覆盖率 `engine 98% / modes 97% / storage 96% / cli 90%`（总计 91%，含已提供的 `llm.py`）。
+**架构与业务逻辑未变**：V0.6 只做「常量提取 + 注释与 Docstring + 文档同步」，未新增/删除任何功能分支。
 
 > 原则：最小可运行闭环优先；每个版本结束时项目必须**可运行、可测试、可回归**。
 > 版本划分按「风险从高到低」排序，而不是按文件顺序。

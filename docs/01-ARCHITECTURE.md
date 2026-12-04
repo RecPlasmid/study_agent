@@ -23,6 +23,7 @@ learnflow/
   models.py      已提供（冻结）：数据类
   clock.py       已提供（冻结）：Clock 注入
   llm.py         已提供（冻结）：LLMClient 协议 + Scripted/Demo/Qwen
+  config.py      ← 配置层：所有阈值 / 路径 / 文案模板的单一来源
   modes.py       ← 配置层：load_mode + 全量静态校验 + 图可达性
   storage.py     ← 存储/并发层（新增）：Store 协议、SqliteStore、JsonStore、SessionLock
   engine.py      ← Harness 层：会话生命周期 + 单轮 agent loop + 工具调度 + 状态机推进
@@ -37,17 +38,30 @@ docs/            本文档族（SDD 产物）
 - 业务语义全部来自 `Mode`（配置）+ 三个工具的代码实现；
 - Harness 不出现任何 "course/lesson/题" 的业务判断，只做「取工具 → 执行 → 判规则 → 换步骤」。
 
+### 2.1 配置管理约定
+
+`config.py` 只收三类东西：**数值阈值 / 路径与文件名 / 有调优意义的文案模板**。
+
+- 为什么单独一个模块：调参时不用在四个业务文件里翻数字；讲解时能一屏说清"有哪些可调参数、默认值是多少"；
+- 为什么不把一切都抽出去：与算法强绑定的局部常量（校验错误措辞、工具返回句子）留在使用处，否则读代码要来回跳；
+- 签名兼容：`Engine(max_tool_rounds=DEFAULT_MAX_TOOL_ROUNDS)` 的默认值仍为 4，**构造签名与行为完全不变**。
+
+完整清单见 [08-CORE-FUNCTIONS.md](08-CORE-FUNCTIONS.md) 第 5 节。
+
 ## 3. 核心抽象
 
 | 抽象 | 载体 | 职责 |
 | --- | --- | --- |
 | `Mode` / `Step` / `Rule` | `modes.py` | 学习方式的**声明式**描述（纯数据，不可变） |
-| 状态机推进器 | `engine._advance()` | 唯一决定「下一步是什么」的地方：`(current_step, event) -> next_step \| None` |
-| 工具执行器 | `engine._Toolbox` | 三个工具的唯一实现，全部改**内部工作态副本** |
-| 单轮执行器 | `engine._run_turn()` | agent loop：调模型 → 执行工具 → 回灌 → 再调；到上限停 |
-| `TurnState` | `engine.py` 内部 dataclass | 一轮的可变工作副本，结束时整体提交或丢弃 |
-| `Store` | `storage.py` | 会话/历史/幂等记录的原子读写 |
+| 状态机推进器 | `Engine._advance()` | 唯一决定「下一步是什么」的地方：`(mode, row, tool) -> step \| None` |
+| 工具执行器 | `Engine._execute()` + `_ask_question` / `_grade_answer` | 三个工具的唯一实现，全部只改**工作副本** |
+| 单轮执行器 | `Engine._run_turn()` | agent loop：调模型 → 执行工具 → 回灌 → 再调；到上限停 |
+| 工作副本 | `SessionRow.copy()`（`storage.py`） | 一轮的可变状态，结束时整体提交或整体丢弃 |
+| `Store` | `storage.py` | 会话/历史/幂等记录的原子读写（`SqliteStore` / `JsonStore`） |
 | `SessionLock` | `storage.py` | 同一会话串行化（跨进程 + 跨线程），不同会话互不影响 |
+| 配置 | `config.py` | 所有阈值 / 路径 / 文案模板的单一来源 |
+
+> 各函数的职责、参数、返回与调用关系见 [08-CORE-FUNCTIONS.md](08-CORE-FUNCTIONS.md)。
 
 ## 4. 单轮执行链路（含 Harness 映射）
 
